@@ -1,0 +1,235 @@
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+    font-family: Arial, sans-serif;
+    background: #0f0f23;
+    color: #e2e8f0;
+    min-height: 100vh;
+}
+
+/* NAVBAR */
+.navbar {
+    background: #1a1a2e;
+    padding: 14px 32px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 0.5px solid #2d2d4e;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+}
+
+.navbar-brand { color: #a78bfa; font-size: 22px; font-weight: bold; }
+.navbar-user { display: flex; align-items: center; gap: 16px; }
+.navbar-username { color: #e2e8f0; font-size: 14px; }
+
+.logout-btn {
+    background: #ef4444;
+    color: white;
+    border: none;
+    padding: 7px 16px;
+    border-radius: 8px;
+    font-size: 13px;
+    cursor: pointer;
+}
+.logout-btn:hover { background: #dc2626; }
+
+/* AUTH PAGES */
+.auth-wrapper {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.auth-card {
+    background: #1a1a2e;
+    border: 0.5px solid #2d2d4e;
+    border-radius: 16px;
+    padding: 40px;
+    width: 380px;
+}
+
+.auth-title {
+    color: #a78bfa;
+    font-size: 28px;
+    font-weight: bold;
+    text-align: center;
+    margin-bottom: 6px;
+}
+
+.auth-subtitle {
+    color: #8888aa;
+    font-size: 13px;
+    text-align: center;
+    margin-bottom: 28px;
+}
+
+.auth-link {
+    text-align: center;
+    margin-top: 16px;
+    font-size: 13px;
+    color: #8888aa;
+}
+
+.auth-link a { color: #a78bfa; text-decoration: none; }
+.auth-link a:hover { text-decoration: underline; }
+
+/* FORM */
+.form-group { margin-bottom: 16px; }
+
+.form-group label {
+    display: block;
+    font-size: 12px;
+    color: #8888aa;
+    margin-bottom: 6px;
+}
+
+.form-group input {
+    width: 100%;
+    background: #0f0f23;
+    border: 0.5px solid #2d2d4e;
+    border-radius: 8px;
+    padding: 10px 14px;
+    color: #e2e8f0;
+    font-size: 14px;
+}
+
+.form-group input:focus {
+    outline: none;
+    border-color: #7c3aed;
+}
+
+.btn-primary {
+    width: 100%;
+    background: #7c3aed;
+    color: white;
+    border: none;
+    padding: 12px;
+    border-radius: 8px;
+    font-size: 15px;
+    font-weight: bold;
+    cursor: pointer;
+    margin-top: 8px;
+}
+.btn-primary:hover { background: #6d28d9; }
+
+/* MAIN PAGE */
+.main-content { padding: 24px 32px; }
+
+.main-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+}
+
+.card {
+    background: #1a1a2e;
+    border: 0.5px solid #2d2d4e;
+    border-radius: 16px;
+    padding: 20px;
+}
+
+.results-card { grid-column: 1 / -1; }
+
+.card-title {
+    color: #a78bfa;
+    font-size: 15px;
+    font-weight: bold;
+    margin-bottom: 16px;
+    padding-bottom: 10px;
+    border-bottom: 0.5px solid #2d2d4e;
+}
+
+/* SONG CARDS */
+.song-card {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: #0f0f23;
+    border: 0.5px solid #2d2d4e;
+    border-radius: 10px;
+    padding: 12px;
+    margin-bottom: 10px;
+}
+
+.song-img {
+    width: 50px;
+    height: 50px;
+    border-radius: 8px;
+    object-fit: cover;
+    flex-shrink: 0;
+    background: #2d2d4e;
+}
+
+.song-details { flex: 1; }
+
+.song-title {
+    color: #e2e8f0;
+    font-size: 14px;
+    font-weight: bold;
+    margin-bottom: 4px;
+}
+
+.song-meta {
+    color: #8888aa;
+    font-size: 12px;
+}
+
+/* BUTTONS */
+.btn-remove {
+    background: rgba(239,68,68,0.15);
+    color: #ef4444;
+    border: 0.5px solid rgba(239,68,68,0.3);
+    padding: 6px 12px;
+    border-radius: 8px;
+    font-size: 12px;
+    cursor: pointer;
+    white-space: nowrap;
+}
+.btn-remove:hover { background: rgba(239,68,68,0.25); }
+
+.btn-subscribe {
+    background: rgba(124,58,237,0.15);
+    color: #a78bfa;
+    border: 0.5px solid rgba(124,58,237,0.3);
+    padding: 6px 12px;
+    border-radius: 8px;
+    font-size: 12px;
+    cursor: pointer;
+    white-space: nowrap;
+}
+.btn-subscribe:hover { background: rgba(124,58,237,0.25); }
+
+.btn-query {
+    width: 100%;
+    background: #7c3aed;
+    color: white;
+    border: none;
+    padding: 10px;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: bold;
+    cursor: pointer;
+    margin-top: 8px;
+}
+.btn-query:hover { background: #6d28d9; }
+
+/* STATES */
+.empty-state {
+    color: #8888aa;
+    font-size: 13px;
+    text-align: center;
+    padding: 24px 0;
+}
+
+.error-msg {
+    background: rgba(239,68,68,0.1);
+    border: 0.5px solid rgba(239,68,68,0.3);
+    color: #ef4444;
+    padding: 10px 14px;
+    border-radius: 8px;
+    font-size: 13px;
+    margin-bottom: 16px;
+}

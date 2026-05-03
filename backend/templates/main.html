@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>MusicApp</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+    <!-- NAVBAR -->
+    <div class="navbar">
+        <div class="navbar-brand">♪ MusicApp</div>
+        <div class="navbar-user">
+            <span class="navbar-username" id="username-display"></span>
+            <button class="logout-btn" onclick="handleLogout()">Logout</button>
+        </div>
+    </div>
+
+    <div class="main-content">
+        <div class="main-grid">
+
+            <!-- SUBSCRIPTIONS CARD -->
+            <div class="card">
+                <div class="card-title">★ My Subscriptions</div>
+                <div id="subscriptions-list">
+                    <div class="empty-state">Loading...</div>
+                </div>
+            </div>
+
+            <!-- SEARCH CARD -->
+            <div class="card">
+                <div class="card-title">⊕ Search Songs</div>
+                <div class="form-group">
+                    <label>Title</label>
+                    <input type="text" id="q-title" placeholder="e.g. Bad Blood">
+                </div>
+                <div class="form-group">
+                    <label>Artist</label>
+                    <input type="text" id="q-artist" placeholder="e.g. Taylor Swift">
+                </div>
+                <div class="form-group">
+                    <label>Year</label>
+                    <input type="text" id="q-year" placeholder="e.g. 1974">
+                </div>
+                <div class="form-group">
+                    <label>Album</label>
+                    <input type="text" id="q-album" placeholder="e.g. Fearless">
+                </div>
+                <button class="btn-query" onclick="handleQuery()">Search</button>
+            </div>
+
+            <!-- RESULTS CARD -->
+            <div class="card results-card" id="results-section" style="display:none;">
+                <div class="card-title" id="results-title">♫ Results</div>
+                <div id="results-list"></div>
+            </div>
+
+        </div>
+    </div>
+
+<script>
+    // Store results globally
+    window.currentResults = []
+
+    // ─────────────────────────────────────────
+    // INIT
+    // ─────────────────────────────────────────
+    async function init() {
+        try {
+            const res = await fetch('/api/session')
+            const data = await res.json()
+
+            if (!data.loggedIn) {
+                window.location.href = '/'
+                return
+            }
+
+            document.getElementById('username-display').textContent = data.username
+            await loadSubscriptions()
+
+        } catch (err) {
+            console.error('Init error:', err)
+            window.location.href = '/'
+        }
+    }
+
+    // ─────────────────────────────────────────
+    // LOAD SUBSCRIPTIONS
+    // ─────────────────────────────────────────
+    async function loadSubscriptions() {
+        const container = document.getElementById('subscriptions-list')
+        container.innerHTML = '<div class="empty-state">Loading...</div>'
+
+        try {
+            const res = await fetch('/api/subscriptions')
+            const data = await res.json()
+
+            if (!data.subscriptions || data.subscriptions.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        No subscriptions yet.<br>Search for songs below!
+                    </div>`
+                return
+            }
+
+            container.innerHTML = data.subscriptions.map(song => `
+                <div class="song-card">
+                    <img src="${song.image_url}"
+                         alt="${song.artist}"
+                         class="song-img"
+                         onerror="this.style.background='#2d2d4e'">
+                    <div class="song-details">
+                        <div class="song-title">${song.title}</div>
+                        <div class="song-meta">
+                            ${song.artist} · ${song.year} · ${song.album}
+                        </div>
+                    </div>
+                    <button class="btn-remove"
+                            data-title-album="${song.title_album}">
+                        Remove
+                    </button>
+                </div>
+            `).join('')
+
+            // Attach remove handlers
+            document.querySelectorAll('.btn-remove').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    handleRemove(this.dataset.titleAlbum)
+                })
+            })
+
+        } catch (err) {
+            console.error('Load subscriptions error:', err)
+            container.innerHTML = '<div class="error-msg" style="display:block;">Failed to load subscriptions</div>'
+        }
+    }
+
+    // ─────────────────────────────────────────
+    // QUERY SONGS
+    // ─────────────────────────────────────────
+    async function handleQuery() {
+        const title  = document.getElementById('q-title').value.trim()
+        const artist = document.getElementById('q-artist').value.trim()
+        const year   = document.getElementById('q-year').value.trim()
+        const album  = document.getElementById('q-album').value.trim()
+
+        if (!title && !artist && !year && !album) {
+            showQueryMessage('Please fill in at least one search field', true)
+            return
+        }
+
+        // Show loading state
+        const btn = document.querySelector('.btn-query')
+        btn.textContent = 'Searching...'
+        btn.disabled = true
+
+        try {
+            const res = await fetch('/api/query', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ title, artist, year, album })
+            })
+
+            const data = await res.json()
+
+            // Reset button
+            btn.textContent = 'Search'
+            btn.disabled = false
+
+            const resultsSection = document.getElementById('results-section')
+            const resultsList    = document.getElementById('results-list')
+            const resultsTitle   = document.getElementById('results-title')
+
+            resultsSection.style.display = 'block'
+
+            if (!data.results || data.results.length === 0) {
+                window.currentResults = []
+                resultsTitle.textContent = '♫ Results'
+                resultsList.innerHTML = `
+                    <div class="error-msg" style="display:block;">
+                        No result is retrieved. Please query again
+                    </div>`
+                return
+            }
+
+            // Store results FIRST
+            window.currentResults = data.results
+
+            // Update title with count
+            resultsTitle.textContent = `♫ Results (${data.results.length} found)`
+
+            // Render song cards
+            resultsList.innerHTML = data.results.map((song, index) => `
+                <div class="song-card">
+                    <img src="${song.image_url}"
+                         alt="${song.artist}"
+                         class="song-img"
+                         onerror="this.style.background='#2d2d4e'">
+                    <div class="song-details">
+                        <div class="song-title">${song.title}</div>
+                        <div class="song-meta">
+                            ${song.artist} · ${song.year} · ${song.album}
+                        </div>
+                    </div>
+                    <button class="btn-subscribe" data-index="${index}">
+                        Subscribe
+                    </button>
+                </div>
+            `).join('')
+
+            // Attach subscribe handlers AFTER rendering
+            document.querySelectorAll('.btn-subscribe').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const index = parseInt(this.dataset.index)
+                    const song = window.currentResults[index]
+                    if (song) {
+                        handleSubscribe(
+                            song.title,
+                            song.artist,
+                            song.year,
+                            song.album,
+                            song.title_album
+                        )
+                    }
+                })
+            })
+
+            // Smooth scroll to results
+            resultsSection.scrollIntoView({ behavior: 'smooth' })
+
+        } catch (err) {
+            console.error('Query error:', err)
+            btn.textContent = 'Search'
+            btn.disabled = false
+            showQueryMessage('Something went wrong. Please try again.', true)
+        }
+    }
+
+    // ─────────────────────────────────────────
+    // SUBSCRIBE
+    // ─────────────────────────────────────────
+    async function handleSubscribe(title, artist, year, album, title_album) {
+        try {
+            const res = await fetch('/api/subscribe', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ title, artist, year, album, title_album })
+            })
+
+            const data = await res.json()
+
+            if (data.success) {
+                await loadSubscriptions()
+                // Scroll to subscriptions
+                document.querySelector('.main-grid').scrollIntoView({ behavior: 'smooth' })
+            }
+
+        } catch (err) {
+            console.error('Subscribe error:', err)
+        }
+    }
+
+    // ─────────────────────────────────────────
+    // REMOVE SUBSCRIPTION
+    // ─────────────────────────────────────────
+    async function handleRemove(title_album) {
+        try {
+            const res = await fetch('/api/remove', {
+                method: 'DELETE',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ title_album })
+            })
+
+            const data = await res.json()
+
+            if (data.success) {
+                await loadSubscriptions()
+            }
+
+        } catch (err) {
+            console.error('Remove error:', err)
+        }
+    }
+
+    // ─────────────────────────────────────────
+    // LOGOUT
+    // ─────────────────────────────────────────
+    async function handleLogout() {
+        try {
+            await fetch('/api/logout', { method: 'POST' })
+            window.location.href = '/'
+        } catch (err) {
+            window.location.href = '/'
+        }
+    }
+
+    // ─────────────────────────────────────────
+    // HELPER
+    // ─────────────────────────────────────────
+    function showQueryMessage(msg, isError) {
+        const resultsSection = document.getElementById('results-section')
+        const resultsList    = document.getElementById('results-list')
+        const resultsTitle   = document.getElementById('results-title')
+
+        resultsSection.style.display = 'block'
+        resultsTitle.textContent = '♫ Results'
+        resultsList.innerHTML = `
+            <div class="${isError ? 'error-msg' : 'empty-state'}"
+                 style="display:block;">
+                ${msg}
+            </div>`
+    }
+
+    // Start the app
+    init()
+</script>
+
+</body>
+</html>
