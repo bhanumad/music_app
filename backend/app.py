@@ -102,55 +102,82 @@ def query():
         return jsonify({'success': False, 'message': 'Not logged in'}), 401
 
     data = request.get_json()
-    title = data.get('title', '').strip().lower()
-    artist = data.get('artist', '').strip().lower()
-    year = data.get('year', '').strip().lower()
-    album = data.get('album', '').strip().lower()
+    title = data.get('title', '').strip()
+    artist = data.get('artist', '').strip()
+    year = data.get('year', '').strip()
+    album = data.get('album', '').strip()
 
     if not any([title, artist, year, album]):
         return jsonify({'success': False, 'message': 'At least one field required'})
 
-    # Scan entire music table
-    response = music_table.scan()
-    items = response.get('Items', [])
-
-    # Handle DynamoDB pagination (if table is large)
-    while 'LastEvaluatedKey' in response:
-        response = music_table.scan(
-            ExclusiveStartKey=response['LastEvaluatedKey']
-        )
-        items.extend(response.get('Items', []))
-
     results = []
+    items = []
+
+    # CASE 1: Artist + Year provided -> Use LSI (artist-year-index) with Query
+    if artist and year and not title and not album:
+        response = music_table.query(
+            IndexName='artist-year-index',
+            KeyConditionExpression=Key('artist').eq(artist) & Key('year').eq(year)
+        )
+        items = response.get('Items', [])
+
+    # CASE 2: Artist only -> Use base table Query on partition key
+    elif artist and not title and not year and not album:
+        response = music_table.query(
+            KeyConditionExpression=Key('artist').eq(artist)
+        )
+        items = response.get('Items', [])
+
+    # CASE 3: Year only or Year + Album -> Use GSI (year-album-index) with Query
+    elif year and not artist and not title:
+        if album:
+            response = music_table.query(
+                IndexName='year-album-index',
+                KeyConditionExpression=Key('year').eq(year) & Key('album').eq(album)
+            )
+        else:
+            response = music_table.query(
+                IndexName='year-album-index',
+                KeyConditionExpression=Key('year').eq(year)
+            )
+        items = response.get('Items', [])
+
+    # CASE 4: Any other combination -> Use Scan with filters
+    else:
+        response = music_table.scan()
+        items = response.get('Items', [])
+        while 'LastEvaluatedKey' in response:
+            response = music_table.scan(
+                ExclusiveStartKey=response['LastEvaluatedKey']
+            )
+            items.extend(response.get('Items', []))
+
+        # Apply case-insensitive partial matching filters
+        filtered = []
+        for item in items:
+            match = True
+            if title and title.lower() not in item.get('title', '').lower():
+                match = False
+            if artist and artist.lower() not in item.get('artist', '').lower():
+                match = False
+            if year and year.lower() not in item.get('year', '').lower():
+                match = False
+            if album and album.lower() not in item.get('album', '').lower():
+                match = False
+            if match:
+                filtered.append(item)
+        items = filtered
+
+    # Build response
     for item in items:
-        # Convert all fields to lowercase for comparison
-        item_title  = item.get('title', '').lower()
-        item_artist = item.get('artist', '').lower()
-        item_year   = item.get('year', '').lower()
-        item_album  = item.get('album', '').lower()
-
-        # Check if search terms are contained in item fields
-        # All filled fields must match (AND logic)
-        match = True
-
-        if title and title not in item_title:
-            match = False
-        if artist and artist not in item_artist:
-            match = False
-        if year and year not in item_year:
-            match = False
-        if album and album not in item_album:
-            match = False
-
-        if match:
-            results.append({
-                'title':       item['title'],
-                'artist':      item['artist'],
-                'year':        item['year'],
-                'album':       item['album'],
-                'image_url':   get_image_url(item['artist']),
-                'title_album': item['title_album']
-            })
+        results.append({
+            'title':       item['title'],
+            'artist':      item['artist'],
+            'year':        item['year'],
+            'album':       item['album'],
+            'image_url':   get_image_url(item['artist']),
+            'title_album': item['title_album']
+        })
 
     return jsonify({'success': True, 'results': results})
 
